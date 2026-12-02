@@ -1,6 +1,7 @@
 import { estFerme, type Fermeture } from "./fermetures";
 import { HORAIRES_SALON } from "./horaires";
 import {
+  estDateReservableEnLigne,
   estHoraireAutorisePourPrestations,
   estJourAutorisePourPrestations,
   getTempsMiseEnPlaceMinutes,
@@ -38,6 +39,11 @@ export function getCreneauxDisponibles({
   // concerné, il doit pouvoir poser un rendez-vous même un jour de fermeture.
   if (!estAdmin && estFerme(date, fermetures)) return [];
 
+  const maintenant = new Date();
+  const finJour = new Date(date);
+  finJour.setHours(23, 59, 59, 999);
+  if (!estAdmin && !estDateReservableEnLigne(finJour, maintenant)) return [];
+
   // Pour les clientes (non-admin), vérification de la compatibilité des prestations pour ce jour
   if (!estAdmin && prestations.length > 0 && !estJourAutorisePourPrestations(date, prestations)) {
     return [];
@@ -51,7 +57,6 @@ export function getCreneauxDisponibles({
     ? [{ debut: "00:00", fin: "24:00" }]
     : (creneauxDuJour ?? []);
   const creneaux: Date[] = [];
-  const maintenant = new Date();
 
   for (const plage of plages) {
     const debutPlage = parseHeureSurDate(date, plage.debut);
@@ -83,11 +88,12 @@ export function getCreneauxDisponibles({
       const chevauche = rendezVousExistants.some(
         (rdv) => debutReel < rdv.dateFin && finPrestation > rdv.dateDebut,
       );
-      // L'espace pro peut aussi noter un rendez-vous sur une heure déjà passée
-      // dans la journée en cours (saisie après coup).
-      const estPasse = !estAdmin && curseur < maintenant;
+      // Les clientes ne peuvent réserver qu'à partir d'après-demain (hors jour
+      // même et veille). L'espace pro peut aussi noter un rendez-vous sur une
+      // heure déjà passée dans la journée en cours (saisie après coup).
+      const horsDelai = !estAdmin && !estDateReservableEnLigne(curseur, maintenant);
 
-      if (!chevauche && !estPasse && !horsPlageOuverture && horaireValide && respecteHoraireLimite) {
+      if (!chevauche && !horsDelai && !horsPlageOuverture && horaireValide && respecteHoraireLimite) {
         creneaux.push(new Date(curseur));
       }
 
@@ -118,6 +124,10 @@ export function creneauEstLibre({
   estAdmin?: boolean;
 }): { libre: true } | { libre: false; raison: "ferme" | "hors-horaires" | "occupe" } {
   if (estFerme(dateDebut, fermetures)) return { libre: false, raison: "ferme" };
+
+  if (!estAdmin && !estDateReservableEnLigne(dateDebut)) {
+    return { libre: false, raison: "hors-horaires" };
+  }
 
   if (!estAdmin && prestations.length > 0 && !estJourAutorisePourPrestations(dateDebut, prestations)) {
     return { libre: false, raison: "hors-horaires" };

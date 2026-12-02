@@ -72,3 +72,21 @@ export function estHoraireAutorisePourPrestations(
 export function getTempsMiseEnPlaceMinutes(_prestations: PrestationFiltre[]): number {
   return 0;
 }
+
+/**
+ * Premier instant réservable en ligne : après-demain (J+2) à 00h00.
+ * Empêche les clientes de prendre rendez-vous le jour même (J) ou la veille (J+1).
+ */
+export function debutJoursReservablesEnLigne(maintenant = new Date()): Date {
+  const limite = new Date(maintenant);
+  limite.setHours(0, 0, 0, 0);
+  limite.setDate(limite.getDate() + 2);
+  return limite;
+}
+
+export function estDateReservableEnLigne(date: Date, maintenant = new Date()): boolean {
+  return date >= debutJoursReservablesEnLigne(maintenant);
+}
+
+export const MESSAGE_DELAI_RESERVATION =
+  "Les réservations en ligne ne sont pas possibles pour le jour même ou la veille. Merci de choisir un créneau à partir d'après-demain ou d'appeler le salon.";

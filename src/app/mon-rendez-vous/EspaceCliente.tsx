@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { estJourOuvert } from "@/lib/horaires";
+import { estDateReservableEnLigne } from "@/lib/reglesCreneaux";
 import { DELAI_MODIFICATION_HEURES } from "@/lib/delaiModification";
 import {
   annulerRendezVousClienteAction,
@@ -47,7 +48,13 @@ export function EspaceCliente() {
   const [creneaux, setCreneaux] = useState<string[]>([]);
   const [confirmAnnulation, setConfirmAnnulation] = useState(false);
 
-  const jours = useMemo(() => prochainsJours(90).filter(estJourOuvert), []);
+  const jours = useMemo(
+    () =>
+      prochainsJours(90).filter(
+        (date) => estJourOuvert(date) && estDateReservableEnLigne(date),
+      ),
+    [],
+  );
 
   function chercher() {
     setErreur(null);

@@ -21,4 +21,5 @@ npm-debug.log*
 # Journaux de build : ils vivent dans le dossier du projet, donc dans le
 # contexte, et invalideraient le cache à chaque compilation en grossissant.
 *.log
+.last_sync_sha
 backend.rar

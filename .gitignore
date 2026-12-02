@@ -54,5 +54,6 @@ next-env.d.ts
 /.claude/skills/
 skills-lock.json
 
-# Journaux de build produits sur le NAS
+# Journaux de build et marqueur de synchro produits sur le NAS
 *.log
+.last_sync_sha

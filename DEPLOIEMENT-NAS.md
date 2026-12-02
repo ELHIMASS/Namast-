@@ -91,12 +91,26 @@ n'ont à être ouverts.
 
 ## 6. Mettre à jour le site plus tard
 
+### Manuellement (en SSH)
+
 ```bash
 git pull
 docker compose up -d --build
 ```
 
 Les migrations en attente sont appliquées automatiquement au redémarrage.
+
+### Automatiquement à chaque `git push` (sans SSH)
+
+Le script [scripts/sync-nas.sh](scripts/sync-nas.sh) vérifie GitHub (`master`) et ne reconstruit le conteneur que lorsqu'un nouveau commit est détecté (il conserve votre `.env` et applique automatiquement les migrations Prisma).
+
+À planifier toutes les 5 minutes dans **Panneau de configuration → Planificateur de tâches** d'UGOS (tâche utilisateur, utilisateur `root`) :
+
+```bash
+sh /volume1/docker/namaste/scripts/sync-nas.sh >> /volume1/docker/namaste/sync.log 2>&1
+```
+
+*(Adaptez `/volume1/docker/namaste` si votre dossier de projet porte un autre chemin sur le NAS. Fonctionne même si `git` n'est pas installé sur le NAS.)*
 
 ## Sauvegardes
 

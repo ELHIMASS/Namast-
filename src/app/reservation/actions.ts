@@ -3,7 +3,11 @@
 import { prisma } from "@/lib/prisma";
 import { getCreneauxDisponibles } from "@/lib/creneaux";
 import { getFermetures } from "@/lib/fermetures";
-import { estJourAutorisePourPrestations } from "@/lib/reglesCreneaux";
+import {
+  estDateReservableEnLigne,
+  estJourAutorisePourPrestations,
+  MESSAGE_DELAI_RESERVATION,
+} from "@/lib/reglesCreneaux";
 import { genererCodeUnique } from "@/lib/codeReservation";
 import { calculerTotalAvecOptions } from "@/lib/prestations";
 import { envoyerEmailSalon } from "@/lib/email";
@@ -110,7 +114,7 @@ async function creneauxPourLignes(
   if (prestations.length === 0) return [];
 
   const date = new Date(dateISO);
-  if (!estJourAutorisePourPrestations(date, prestations)) {
+  if (!estDateReservableEnLigne(date) || !estJourAutorisePourPrestations(date, prestations)) {
     return [];
   }
 
@@ -209,6 +213,10 @@ export async function creerRendezVousDirectAction({
   const dateDebut = new Date(dateDebutISO);
   const dateFin = new Date(dateDebut.getTime() + dureeTotaleAvecNettoyage * 60000);
 
+  if (!estDateReservableEnLigne(dateDebut)) {
+    return { ok: false as const, error: MESSAGE_DELAI_RESERVATION };
+  }
+
   // Revérifie la disponibilité au moment de la confirmation (évite les doubles réservations).
   const creneauxDispo = await creneauxPourLignes(dateDebutISO, lignes);
   const disponible = creneauxDispo.some((c) => c.getTime() === dateDebut.getTime());
@@ -291,6 +299,9 @@ export async function creerReservationGroupeeAction({
   // Revérification au moment de valider : entre le choix et la confirmation,
   // un créneau a pu être pris par quelqu'un d'autre.
   for (const c of calcules) {
+    if (!estDateReservableEnLigne(c.debut)) {
+      return { ok: false as const, error: MESSAGE_DELAI_RESERVATION };
+    }
     const autresDuPanier = calcules
       .filter((x) => x !== c)
       .map((x) => ({ debutISO: x.debut.toISOString(), finISO: x.fin.toISOString() }));
@@ -382,6 +393,9 @@ export async function creerDemandeNouvelleClienteAction({
   const { dureeTotaleAvecNettoyage } = calculerTotalAvecOptions(lignesResolues, lissageMatrice);
   const dateDebut = new Date(dateDebutISO);
   const dateFin = new Date(dateDebut.getTime() + dureeTotaleAvecNettoyage * 60000);
+  if (!estDateReservableEnLigne(dateDebut)) {
+    return { ok: false as const, error: MESSAGE_DELAI_RESERVATION };
+  }
   const telephoneNormalise = normaliserTelephone(telephone);
 
   // Le téléphone n'est plus unique (proches partageant une ligne fixe) : une

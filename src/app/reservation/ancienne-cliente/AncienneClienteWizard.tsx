@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { estJourOuvert } from "@/lib/horaires";
-import { estJourAutorisePourPrestations } from "@/lib/reglesCreneaux";
+import {
+  estDateReservableEnLigne,
+  estJourAutorisePourPrestations,
+} from "@/lib/reglesCreneaux";
 import {
   calculerTotalAvecOptions,
   formatDuree,
@@ -278,7 +281,9 @@ export function AncienneClienteWizard({
   }));
 
   const jours = useMemo(() => {
-    const base = prochainsJours(365).filter(estJourOuvert);
+    const base = prochainsJours(365).filter(
+      (date) => estJourOuvert(date) && estDateReservableEnLigne(date),
+    );
     if (prestationsFiltre.length === 0) return base;
     return base.filter((date) => estJourAutorisePourPrestations(date, prestationsFiltre));
   }, [prestationsFiltre]);
@@ -706,6 +711,9 @@ export function AncienneClienteWizard({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Sélectionnez un mois, puis un jour, et enfin un horaire disponible.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Les réservations en ligne ouvrent à partir d&apos;après-demain (hors jour même et veille).
           </p>
         </div>
 
